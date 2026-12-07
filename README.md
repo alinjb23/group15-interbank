@@ -15,30 +15,50 @@ One Spring Boot application with three layers. The browser UI and any SOAP clien
 
 ```mermaid
 flowchart LR
-  UI["Browser UI (static page)"] -->|SOAP over HTTP /ws| API
-  Client["Postman / SoapUI"] -->|SOAP over HTTP /ws| API
+  subgraph Clients["UI and clients"]
+    UI["Browser UI (static page)"]
+    Client["Postman / SoapUI"]
+  end
 
-  subgraph App["Spring Boot application"]
-    API["API layer<br/>SOAP endpoint, XSD validation, fault mapping"]
-    SVC["Services<br/>TransferService, QueryService, AuditService"]
+  subgraph ApiLayer["API layer"]
+    API["SOAP endpoint<br/>XSD validation, fault mapping"]
+  end
+
+  subgraph ServiceLayer["Service layer"]
+    SVC["TransferService, QueryService, AuditService"]
+  end
+
+  subgraph MessagingLayer["Messaging layer (Kafka)"]
     PUB["Event publisher<br/>after DB commit"]
     CON1["Receiving-bank consumer<br/>settles the transfer"]
     CON2["Audit consumer<br/>records every event"]
     REP["Republisher<br/>re-sends stuck PENDING transfers"]
-    API --> SVC
-    SVC --> PUB
-    CON1 --> SVC
-    CON2 --> SVC
-    REP --> PUB
+    T1{{"Kafka topic<br/>interbank.transfer.initiated"}}
+    T2{{"Kafka topic<br/>interbank.transfer.settled"}}
+    DLT{{"Dead-letter topics<br/>*.dlt"}}
   end
 
-  SVC <-->|Hibernate / JPA| DB[("Relational DB<br/>PostgreSQL, H2 locally")]
-  PUB -->|TRANSFER_INITIATED| T1{{"Kafka topic<br/>interbank.transfer.initiated"}}
+  subgraph DataLayer["Data layer"]
+    DB[("Relational DB<br/>PostgreSQL, H2 locally")]
+  end
+
+  UI -->|SOAP over HTTP /ws| API
+  Client -->|SOAP over HTTP /ws| API
+  API --> SVC
+  SVC --> PUB
+  CON1 --> SVC
+  CON2 --> SVC
+  REP --> PUB
+  SVC <-->|Hibernate / JPA| DB
+  PUB -->|TRANSFER_INITIATED| T1
   T1 --> CON1
-  CON1 -->|TRANSFER_SETTLED| T2{{"Kafka topic<br/>interbank.transfer.settled"}}
+  CON1 -->|TRANSFER_SETTLED| T2
   T1 --> CON2
   T2 --> CON2
-  T1 -. "after 3 failed retries" .-> DLT{{"Dead-letter topics<br/>*.dlt"}}
+  T1 -. "after 3 failed retries" .-> DLT
+
+  classDef layer fill:none,stroke:#888,stroke-width:2px,stroke-dasharray:6 4
+  class Clients,ApiLayer,ServiceLayer,MessagingLayer,DataLayer layer
 ```
 
 | Layer | What it does | Main classes |
