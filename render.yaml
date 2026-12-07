@@ -1,0 +1,28 @@
+# Render blueprint: New > Blueprint > pick this repo. Secrets are entered in the dashboard (sync: false).
+services:
+  - type: web
+    name: group15-interbank
+    runtime: docker
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: cloud,kafka-mtls        # use cloud,kafka-sasl for SASL/SCRAM or Confluent
+      - key: DATABASE_URL              # jdbc:postgresql://<neon-host>/<db>?sslmode=require
+        sync: false
+      - key: DATABASE_USERNAME
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+      - key: KAFKA_BOOTSTRAP_SERVERS   # <aiven-host>:<port>
+        sync: false
+      - key: KAFKA_CA_CERT             # contents of ca.pem
+        sync: false
+      - key: KAFKA_ACCESS_CERT         # contents of service.cert
+        sync: false
+      - key: KAFKA_ACCESS_KEY          # contents of service.key
+        sync: false
+      - key: KAFKA_TOPIC_PARTITIONS
+        value: "1"
+      - key: KAFKA_TOPIC_REPLICAS
+        value: "3"                     # Aiven free tier runs 3 brokers; use 1 if topic creation fails
