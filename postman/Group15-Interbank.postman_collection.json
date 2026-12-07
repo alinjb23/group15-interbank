@@ -1,0 +1,102 @@
+{
+  "info": {
+    "name": "Group 15 - Interbank SOAP",
+    "description": "SOAP calls against the Interbank Payment Service. Set baseUrl to http://localhost:8080 or the Render URL. Run in order: 3 stores the transaction id that 4 verifies.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "transactionId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. ListBanks",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "text/xml; charset=utf-8" }],
+        "url": "{{baseUrl}}/ws",
+        "body": { "mode": "raw", "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:ib=\"http://group15.com/interbank\">\n  <soapenv:Body>\n    <ib:ListBanksRequest/>\n  </soapenv:Body>\n</soapenv:Envelope>" }
+      }
+    },
+    {
+      "name": "2. GetAccount (balance inquiry)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "text/xml; charset=utf-8" }],
+        "url": "{{baseUrl}}/ws",
+        "body": { "mode": "raw", "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:ib=\"http://group15.com/interbank\">\n  <soapenv:Body>\n    <ib:GetAccountRequest>\n      <ib:iban>TR150001000000000000000001</ib:iban>\n    </ib:GetAccountRequest>\n  </soapenv:Body>\n</soapenv:Envelope>" }
+      }
+    },
+    {
+      "name": "3. InitiateTransfer (Bank A to Bank B)",
+      "event": [{
+        "listen": "test",
+        "script": { "exec": [
+          "const m = pm.response.text().match(/transactionId>([0-9a-f-]{36})</);",
+          "if (m) pm.collectionVariables.set('transactionId', m[1]);",
+          "pm.test('accepted as PENDING', () => pm.expect(pm.response.text()).to.include('PENDING'));"
+        ] }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "text/xml; charset=utf-8" }],
+        "url": "{{baseUrl}}/ws",
+        "body": { "mode": "raw", "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:ib=\"http://group15.com/interbank\">\n  <soapenv:Body>\n    <ib:InitiateTransferRequest>\n      <ib:idempotencyKey>postman-{{$guid}}</ib:idempotencyKey>\n      <ib:fromIban>TR150001000000000000000001</ib:fromIban>\n      <ib:toIban>TR150002000000000000000001</ib:toIban>\n      <ib:toBankCode>G15BBANK</ib:toBankCode>\n      <ib:amount>150.25</ib:amount>\n      <ib:currency>TRY</ib:currency>\n      <ib:description>Postman demo</ib:description>\n    </ib:InitiateTransferRequest>\n  </soapenv:Body>\n</soapenv:Envelope>" }
+      }
+    },
+    {
+      "name": "4. VerifyTransaction",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "text/xml; charset=utf-8" }],
+        "url": "{{baseUrl}}/ws",
+        "body": { "mode": "raw", "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:ib=\"http://group15.com/interbank\">\n  <soapenv:Body>\n    <ib:VerifyTransactionRequest>\n      <ib:transactionId>{{transactionId}}</ib:transactionId>\n    </ib:VerifyTransactionRequest>\n  </soapenv:Body>\n</soapenv:Envelope>" }
+      }
+    },
+    {
+      "name": "5. ListTransactions (completed, newest first)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "text/xml; charset=utf-8" }],
+        "url": "{{baseUrl}}/ws",
+        "body": { "mode": "raw", "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:ib=\"http://group15.com/interbank\">\n  <soapenv:Body>\n    <ib:ListTransactionsRequest>\n      <ib:status>COMPLETED</ib:status>\n      <ib:limit>10</ib:limit>\n    </ib:ListTransactionsRequest>\n  </soapenv:Body>\n</soapenv:Envelope>" }
+      }
+    },
+    {
+      "name": "6. GetAuditLog (Kafka events)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "text/xml; charset=utf-8" }],
+        "url": "{{baseUrl}}/ws",
+        "body": { "mode": "raw", "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:ib=\"http://group15.com/interbank\">\n  <soapenv:Body>\n    <ib:GetAuditLogRequest>\n      <ib:limit>10</ib:limit>\n    </ib:GetAuditLogRequest>\n  </soapenv:Body>\n</soapenv:Envelope>" }
+      }
+    },
+    {
+      "name": "Error: insufficient funds (business fault)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "text/xml; charset=utf-8" }],
+        "url": "{{baseUrl}}/ws",
+        "body": { "mode": "raw", "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:ib=\"http://group15.com/interbank\">\n  <soapenv:Body>\n    <ib:InitiateTransferRequest>\n      <ib:idempotencyKey>postman-{{$guid}}</ib:idempotencyKey>\n      <ib:fromIban>TR150002000000000000000002</ib:fromIban>\n      <ib:toIban>TR150001000000000000000001</ib:toIban>\n      <ib:toBankCode>G15ABANK</ib:toBankCode>\n      <ib:amount>999999.00</ib:amount>\n      <ib:currency>TRY</ib:currency>\n    </ib:InitiateTransferRequest>\n  </soapenv:Body>\n</soapenv:Envelope>" }
+      }
+    },
+    {
+      "name": "Error: negative amount (schema validation fault)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "text/xml; charset=utf-8" }],
+        "url": "{{baseUrl}}/ws",
+        "body": { "mode": "raw", "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:ib=\"http://group15.com/interbank\">\n  <soapenv:Body>\n    <ib:InitiateTransferRequest>\n      <ib:idempotencyKey>postman-{{$guid}}</ib:idempotencyKey>\n      <ib:fromIban>TR150001000000000000000001</ib:fromIban>\n      <ib:toIban>TR150002000000000000000001</ib:toIban>\n      <ib:toBankCode>G15BBANK</ib:toBankCode>\n      <ib:amount>-5.00</ib:amount>\n      <ib:currency>TRY</ib:currency>\n    </ib:InitiateTransferRequest>\n  </soapenv:Body>\n</soapenv:Envelope>" }
+      }
+    },
+    {
+      "name": "Error: unknown transaction",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "text/xml; charset=utf-8" }],
+        "url": "{{baseUrl}}/ws",
+        "body": { "mode": "raw", "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:ib=\"http://group15.com/interbank\">\n  <soapenv:Body>\n    <ib:VerifyTransactionRequest>\n      <ib:transactionId>00000000-0000-0000-0000-000000000000</ib:transactionId>\n    </ib:VerifyTransactionRequest>\n  </soapenv:Body>\n</soapenv:Envelope>" }
+      }
+    }
+  ]
+}
