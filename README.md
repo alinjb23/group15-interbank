@@ -13,53 +13,8 @@ SENG315 Homework II. A Spring Boot service that moves money between two banks:
 
 One Spring Boot application with three layers. The browser UI and any SOAP client use the same API. Kafka sits between the API and the part that settles a transfer, so settlement is asynchronous.
 
-```mermaid
-flowchart LR
-  subgraph Clients["UI and clients"]
-    UI["Browser UI (static page)"]
-    Client["Postman / SoapUI"]
-  end
+<img width="1000" height="334" alt="image" src="https://github.com/user-attachments/assets/8a1c728b-7e27-4c54-a04c-4918dbe5a8c0" />
 
-  subgraph ApiLayer["API layer"]
-    API["SOAP endpoint<br/>XSD validation, fault mapping"]
-  end
-
-  subgraph ServiceLayer["Service layer"]
-    SVC["TransferService, QueryService, AuditService"]
-  end
-
-  subgraph MessagingLayer["Messaging layer (Kafka)"]
-    PUB["Event publisher<br/>after DB commit"]
-    CON1["Receiving-bank consumer<br/>settles the transfer"]
-    CON2["Audit consumer<br/>records every event"]
-    REP["Republisher<br/>re-sends stuck PENDING transfers"]
-    T1{{"Kafka topic<br/>interbank.transfer.initiated"}}
-    T2{{"Kafka topic<br/>interbank.transfer.settled"}}
-    DLT{{"Dead-letter topics<br/>*.dlt"}}
-  end
-
-  subgraph DataLayer["Data layer"]
-    DB[("Relational DB<br/>PostgreSQL, H2 locally")]
-  end
-
-  UI -->|SOAP over HTTP /ws| API
-  Client -->|SOAP over HTTP /ws| API
-  API --> SVC
-  SVC --> PUB
-  CON1 --> SVC
-  CON2 --> SVC
-  REP --> PUB
-  SVC <-->|Hibernate / JPA| DB
-  PUB -->|TRANSFER_INITIATED| T1
-  T1 --> CON1
-  CON1 -->|TRANSFER_SETTLED| T2
-  T1 --> CON2
-  T2 --> CON2
-  T1 -. "after 3 failed retries" .-> DLT
-
-  classDef layer fill:none,stroke:#888,stroke-width:2px,stroke-dasharray:6 4
-  class Clients,ApiLayer,ServiceLayer,MessagingLayer,DataLayer layer
-```
 
 | Layer | What it does | Main classes |
 |---|---|---|
