@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Group 15 - Interbank Payment Service
+  Contract-first SOAP schema. The WSDL (/ws/interbank.wsdl) and the JAXB classes
+  (com.group15.interbank.api.generated) are both generated from this file.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="http://group15.com/interbank"
+           targetNamespace="http://group15.com/interbank"
+           elementFormDefault="qualified">
+
+    <!-- ===================== Simple types (input validation) ===================== -->
+
+    <xs:simpleType name="Iban">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="[A-Z]{2}[0-9]{2}[A-Z0-9]{10,30}"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="BankCode">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="[A-Z0-9]{8}"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="Currency">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="[A-Z]{3}"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="Amount">
+        <xs:restriction base="xs:decimal">
+            <xs:minExclusive value="0"/>
+            <xs:maxInclusive value="1000000"/>
+            <xs:fractionDigits value="2"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="TransactionId">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="IdempotencyKey">
+        <xs:restriction base="xs:string">
+            <xs:minLength value="8"/>
+            <xs:maxLength value="64"/>
+            <xs:pattern value="[A-Za-z0-9_\-]+"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="TransferStatus">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="PENDING"/>
+            <xs:enumeration value="COMPLETED"/>
+            <xs:enumeration value="REJECTED"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="Limit">
+        <xs:restriction base="xs:int">
+            <xs:minInclusive value="1"/>
+            <xs:maxInclusive value="100"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <!-- ===================== Complex types ===================== -->
+
+    <xs:complexType name="BankInfo">
+        <xs:sequence>
+            <xs:element name="code" type="tns:BankCode"/>
+            <xs:element name="name" type="xs:string"/>
+            <xs:element name="country" type="xs:string"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="AccountInfo">
+        <xs:sequence>
+            <xs:element name="iban" type="tns:Iban"/>
+            <xs:element name="ownerName" type="xs:string"/>
+            <xs:element name="bankCode" type="tns:BankCode"/>
+            <xs:element name="bankName" type="xs:string"/>
+            <xs:element name="balance" type="xs:decimal"/>
+            <xs:element name="currency" type="tns:Currency"/>
+            <xs:element name="status" type="xs:string"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="TransferInfo">
+        <xs:sequence>
+            <xs:element name="transactionId" type="tns:TransactionId"/>
+            <xs:element name="idempotencyKey" type="xs:string"/>
+            <xs:element name="fromIban" type="tns:Iban"/>
+            <xs:element name="fromBankCode" type="tns:BankCode"/>
+            <xs:element name="toIban" type="tns:Iban"/>
+            <xs:element name="toBankCode" type="tns:BankCode"/>
+            <xs:element name="amount" type="xs:decimal"/>
+            <xs:element name="currency" type="tns:Currency"/>
+            <xs:element name="description" type="xs:string" minOccurs="0"/>
+            <xs:element name="status" type="tns:TransferStatus"/>
+            <xs:element name="failureReason" type="xs:string" minOccurs="0"/>
+            <xs:element name="createdAt" type="xs:dateTime"/>
+            <xs:element name="settledAt" type="xs:dateTime" minOccurs="0"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="AuditEntry">
+        <xs:sequence>
+            <xs:element name="transactionId" type="tns:TransactionId"/>
+            <xs:element name="eventType" type="xs:string"/>
+            <xs:element name="topic" type="xs:string"/>
+            <xs:element name="partition" type="xs:int"/>
+            <xs:element name="offset" type="xs:long"/>
+            <xs:element name="payload" type="xs:string"/>
+            <xs:element name="recordedAt" type="xs:dateTime"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- ===================== Operations ===================== -->
+
+    <!-- InitiateTransfer: debit the sender and hand the transfer to the receiving bank via Kafka -->
+    <xs:element name="InitiateTransferRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="idempotencyKey" type="tns:IdempotencyKey"/>
+                <xs:element name="fromIban" type="tns:Iban"/>
+                <xs:element name="toIban" type="tns:Iban"/>
+                <xs:element name="toBankCode" type="tns:BankCode"/>
+                <xs:element name="amount" type="tns:Amount"/>
+                <xs:element name="currency" type="tns:Currency"/>
+                <xs:element name="description" minOccurs="0">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:maxLength value="140"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:element>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="InitiateTransferResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="transfer" type="tns:TransferInfo"/>
+                <xs:element name="message" type="xs:string"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- VerifyTransaction: status + full event trail of one transfer -->
+    <xs:element name="VerifyTransactionRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="transactionId" type="tns:TransactionId"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="VerifyTransactionResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="transfer" type="tns:TransferInfo"/>
+                <xs:element name="verified" type="xs:boolean"/>
+                <xs:element name="verificationMessage" type="xs:string"/>
+                <xs:element name="event" type="tns:AuditEntry" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- GetAccount: account details and balance inquiry -->
+    <xs:element name="GetAccountRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="iban" type="tns:Iban"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="GetAccountResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="account" type="tns:AccountInfo"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- ListBanks -->
+    <xs:element name="ListBanksRequest">
+        <xs:complexType>
+            <xs:sequence/>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="ListBanksResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="bank" type="tns:BankInfo" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- ListAccounts: optionally filtered by bank -->
+    <xs:element name="ListAccountsRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="bankCode" type="tns:BankCode" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="ListAccountsResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="account" type="tns:AccountInfo" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- ListTransactions: newest first, optional IBAN / status filters -->
+    <xs:element name="ListTransactionsRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="iban" type="tns:Iban" minOccurs="0"/>
+                <xs:element name="status" type="tns:TransferStatus" minOccurs="0"/>
+                <xs:element name="limit" type="tns:Limit" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="ListTransactionsResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="transfer" type="tns:TransferInfo" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- GetAuditLog: latest Kafka events recorded by the audit consumer -->
+    <xs:element name="GetAuditLogRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="limit" type="tns:Limit" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="GetAuditLogResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="event" type="tns:AuditEntry" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+</xs:schema>
