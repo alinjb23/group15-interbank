@@ -1,0 +1,24 @@
+:root {
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: clamp(2.25rem, 4.4vw, 3.5rem);
+  --text-display-s: 1.44rem; --text-display: clamp(2.75rem, 6.4vw, 5.25rem); --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  --color-paper: oklch(94.5% 0.015 258); --color-paper-2: oklch(100% 0 0); --color-paper-3: oklch(96.5% 0.009 258);
+  --color-ink: oklch(20% 0.02 268); --color-ink-2: oklch(36% 0.02 266); --color-muted: oklch(48% 0.02 262);
+  --color-rule: oklch(91% 0.012 258); --color-rule-2: oklch(84% 0.015 258);
+  --color-accent: oklch(54% 0.23 262); --color-accent-ink: oklch(100% 0 0); --color-focus: oklch(54% 0.23 262);
+  --font-display: "Inter Tight", ui-sans-serif, system-ui, sans-serif; --font-body: "Inter", ui-sans-serif, system-ui, sans-serif; --font-outlier: var(--font-body);
+  --radius-card: 28px; --radius-field: 14px; --radius-pill: 999px; --radius-round: 999px; --rule-hair: 1px;
+  --shadow-card: 0 1px 0 oklch(100% 0 0) inset, 0 24px 48px -34px oklch(32% 0.07 262 / 0.40);
+  --shadow-nav: 0 1px 0 oklch(100% 0 0) inset, 0 14px 34px -16px oklch(30% 0.08 262 / 0.40), 0 0 0 1px oklch(30% 0.08 262 / 0.07);
+  --tracking-display: -0.04em; --display-weight: 500;
+  /* roles: apricot is a person, deep blue is a measured value, green and red are settled and rejected; the saturated accent is only for the circular arrows */
+  --color-person: oklch(52% 0.13 60); --color-person-soft: oklch(94.5% 0.045 72);
+  --color-measure: oklch(42% 0.15 262); --color-measure-soft: oklch(94.5% 0.03 262);
+  --color-ok: oklch(44% 0.13 155); --color-ok-soft: oklch(94.5% 0.05 155);
+  --color-bad: oklch(48% 0.18 25); --color-bad-soft: oklch(95% 0.03 25);
+}
